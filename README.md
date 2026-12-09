@@ -10,7 +10,7 @@ Universal Layout (LatchTap/WM/OSM — их держит `patch/wellum.patch`) и
 keyboard.toml       раскладка/матрица/поведения — единственный источник правды
 src/main.rs         entry: запуск матриц, клавиатуры, USB
 src/right_matrix.rs скан правой половины: TCA9555 по I2C0 (события row 4–7, col 0–4)
-patch/wellum.patch  отличие от upstream RMK: язык алиасов раскладки
+patch/wellum.patch  отличие от upstream RMK: язык алиасов раскладки, ожидание в скане матрицы
 patch/rmk-revision  пин ревизии RMK
 Makefile.toml       cargo make build / cargo make uf2
 ```
@@ -18,7 +18,7 @@ Makefile.toml       cargo make build / cargo make uf2
 ## Железо
 
 - **RP2040** — левая половина, туда же приходит USB.
-- Матрица левой половины: rows = GP7–GP10, cols = GP11–GP15.
+- Матрица левой половины: rows = GP7–GP10, cols = GP11–GP15, диоды COL2ROW.
 - Правая половина — TCA9555 (7-bit адрес 0x20) на I2C0: SDA = GP0, SCL = GP1.
   Строки 4–7 — GPIOB0–B3 (активны низким уровнем), колонки читаются из
   GPIOA (реверс битов, как в QMK).
@@ -32,6 +32,14 @@ Makefile.toml       cargo make build / cargo make uf2
 > `git -C ../rmk apply --check ../3w6hs-rmk-config/patch/wellum.patch && git -C ../rmk apply ../3w6hs-rmk-config/patch/wellum.patch`.
 > Тулчейн и target `thumbv6m-none-eabi` rustup ставит сам из
 > `rust-toolchain.toml` при первом запуске cargo.
+
+Патч добавляет язык алиасов раскладки и возвращает ожидание в скане
+матрицы. Upstream убрал его в `6eb7f9207`: ряды опрашиваются сразу
+после выбора колонки. С диодами COL2ROW линия ряда после снятия
+колонки разряжается только через внутреннюю подтяжку RP2040, поэтому
+первый опрос следующей колонки видит её нажатой. На этой плате это
+даёт фантом в соседней колонке: `q` печатался как `qw`. Патч ставит
+`Timer::after_micros(10)` после выбора колонки.
 
 ```shell
 cargo make build   # cargo build --release
