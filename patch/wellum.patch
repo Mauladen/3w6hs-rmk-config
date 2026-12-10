@@ -701,6 +701,21 @@ index fc243ba6f..ce09d1edc 100644
  #[macro_export]
  macro_rules! a {
      ($a: ident) => {
+diff --git a/rmk/src/matrix.rs b/rmk/src/matrix.rs
+index 8eadcf7bd..9b5883563 100644
+--- a/rmk/src/matrix.rs
++++ b/rmk/src/matrix.rs
+@@ -275,6 +275,10 @@ where
+                 if let Some(out_pin) = self.get_output_pins_mut().get_mut(out_idx) {
+                     out_pin.set_high().ok();
+                 }
++                // An input driven by the previous output discharges through its
++                // pull resistor for a few microseconds. Sampling earlier reads the
++                // previous output's key as pressed on this output too.
++                Timer::after_micros(10).await;
+                 let in_start = if out_idx == out_idx_start { in_idx_start } else { 0 };
+ 
+                 for in_idx in in_start..Self::INPUT_PIN_NUM {
 diff --git a/rmk/tests/scenarios/boards/split.toml b/rmk/tests/scenarios/boards/split.toml
 index 1871bc96b..ea36a5217 100644
 --- a/rmk/tests/scenarios/boards/split.toml
